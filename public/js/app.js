@@ -3,6 +3,7 @@ import { LocalStore, FirebaseStore } from './store.js';
 import { parseMany, capitalize } from './parse.js';
 import { CATALOG, iconFor, nameKey } from './catalog.js';
 import { barcodeSvg, asEan13, detectFormat } from './barcode.js';
+import { scanCardPhoto, appFormatFor } from './scan.js';
 import { APP_VERSION, APP_DATE } from './version.js';
 import { firebaseConfig } from '../firebase-config.js';
 
@@ -164,6 +165,8 @@ function openCardForm(card) {
   cardPhoto = card?.photo || '';
   $('#card-delete').hidden = !card;
   $('#card-error').hidden = true;
+  $('#card-scan-status').textContent = 'Photographiez le code-barres de la carte : le numéro se remplit tout seul.';
+  $('#card-scan-status').className = 'scan-status';
   updateCardForm();
   els.cardsSheet.close();
   openSheet($('#card-form-sheet'));
@@ -233,6 +236,37 @@ function setupCards() {
   const form = $('#card-form');
   form.elements.format.addEventListener('change', updateCardForm);
   form.elements.number.addEventListener('input', updateCardForm);
+  // Scan : lecture du code-barres sur une photo, puis remplissage du formulaire.
+  $('#card-scan-input').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const status = $('#card-scan-status');
+    const say = (text, kind = '') => { status.textContent = text; status.className = `scan-status ${kind}`; };
+    say('🔍 Lecture du code-barres…', 'busy');
+    try {
+      const scan = await scanCardPhoto(file);
+      const mapped = appFormatFor(scan);
+      if (mapped) {
+        form.elements.format.value = mapped.format;
+        form.elements.number.value = mapped.number;
+        say(`✅ Code lu : ${mapped.number}`, 'ok');
+      } else if (scan) {
+        // Code lu mais pas redessinable par l'app (QR code…) : on affichera la photo.
+        cardPhoto = await shrinkPhoto(file);
+        form.elements.format.value = 'photo';
+        say(`✅ ${scan.format.replace(/_/g, ' ')} détecté : la photo de la carte sera affichée à la caisse.`, 'ok');
+      } else {
+        say('Code-barres introuvable : réessayez plus près, bien éclairé et sans reflet, ou saisissez le numéro.', 'error');
+      }
+      navigator.vibrate?.(scan ? 15 : [20, 40, 20]);
+    } catch (err) {
+      say(err.message || 'Lecture impossible', 'error');
+    }
+    updateCardForm();
+    if (!form.elements.name.value) form.elements.name.focus();
+  });
+
   $('#card-photo-input').addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;

@@ -191,6 +191,9 @@
     <form method="dialog" class="sheet-body" id="card-form">
       <div class="sheet-handle"></div>
       <h2 id="card-form-title">Nouvelle carte</h2>
+      <label class="btn scan-btn">📷 Scanner la carte
+        <input type="file" accept="image/*" capture="environment" id="card-scan-input" hidden></label>
+      <p class="scan-status" id="card-scan-status">Photographiez le code-barres de la carte : le numéro se remplit tout seul.</p>
       <label class="field"><span>Magasin</span><input name="name" required maxlength="40" placeholder="ex. Supermarché du quartier"></label>
       <label class="field"><span>Type de code</span>
         <select name="format">
