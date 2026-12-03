@@ -1,7 +1,7 @@
 // Service worker : met l'application en cache pour un fonctionnement hors ligne.
 // À chaque mise en ligne : incrémenter VERSION, avec la même valeur que APP_VERSION
 // dans js/version.js (numéro affiché dans l'application).
-const VERSION = '2.9';
+const VERSION = '3.0';
 const CACHE = `courses-${VERSION}`;
 const APP_SHELL = [
   './',
@@ -15,6 +15,7 @@ const APP_SHELL = [
   'js/parse.js',
   'js/version.js',
   'js/catalog.js',
+  'js/barcode.js',
   'icons/icon.svg',
   'icons/icon-192.png',
   'icons/icon-512.png',

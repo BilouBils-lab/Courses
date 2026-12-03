@@ -8,7 +8,8 @@
 //             subscribeInbox(onMessages), removeInbox(id)  (phrases envoyées par Siri),
 //             subscribeMeta(onMeta), setMeta(patch)        (réglages partagés : ordre des rayons),
 //             subscribeHistory(onHistory), recordHistory(key, entry, by), removeHistory(key), restoreHistory(key, entry)
-//             recordPurchase(key, entry, dates)
+//             recordPurchase(key, entry, dates),
+//             subscribeCards(onCards), saveCard(card), removeCard(id)   (cartes de fidélité, partagées)
 //             (historique des articles, partagé : alimente « Fréquents », suggestions et « Rien oublié ? »)
 
 // Identifiant de document sûr à partir d'une clé d'article (« pommes de terre » → « pommes-de-terre »).
@@ -71,6 +72,30 @@ export class LocalStore {
   subscribeInbox() { /* pas de boîte de réception sans Firebase */ }
 
   async reconnect() { /* rien à synchroniser en mode local */ }
+
+  // Cartes de fidélité enregistrées sur l'appareil.
+  #loadCards() {
+    try { return JSON.parse(localStorage.getItem('courses.cards')) || []; } catch { return []; }
+  }
+
+  #saveCards(cards) {
+    localStorage.setItem('courses.cards', JSON.stringify(cards));
+    this.onCards?.(cards);
+  }
+
+  subscribeCards(onCards) {
+    this.onCards = onCards;
+    onCards(this.#loadCards());
+  }
+
+  saveCard(card) {
+    const cards = this.#loadCards().filter((c) => c.id !== card.id);
+    this.#saveCards([...cards, card]);
+  }
+
+  removeCard(id) {
+    this.#saveCards(this.#loadCards().filter((c) => c.id !== id));
+  }
 
   // Historique local (même format que les versions précédentes : courses.history).
   #loadHistory() {
@@ -162,6 +187,8 @@ export class FirebaseStore {
     this.metaRef = fsMod.doc(this.db, 'lists', listId, 'meta', 'settings');
     // Historique partagé des articles (un document par article).
     this.historyCol = fsMod.collection(this.db, 'lists', listId, 'history');
+    // Cartes de fidélité partagées (numéro et format, ou photo réduite).
+    this.cardsCol = fsMod.collection(this.db, 'lists', listId, 'cards');
 
     // Authentification anonyme (exigée par les règles de sécurité).
     // La session est conservée sur l'appareil, donc pas besoin de réseau ensuite.
@@ -266,6 +293,24 @@ export class FirebaseStore {
 
   restoreHistory(key, entry) {
     this.#write(() => this.fs.setDoc(this.fs.doc(this.historyCol, historyId(key)), entry));
+  }
+
+  async subscribeCards(onCards) {
+    await this.authReady;
+    this.fs.onSnapshot(
+      this.cardsCol,
+      (snap) => onCards(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
+      (err) => console.error('Cartes', err),
+    );
+  }
+
+  saveCard(card) {
+    const { id, ...data } = card;
+    this.#write(() => this.fs.setDoc(this.fs.doc(this.cardsCol, id), data));
+  }
+
+  removeCard(id) {
+    this.#write(() => this.fs.deleteDoc(this.fs.doc(this.cardsCol, id)));
   }
 
   // Coupe puis rétablit la connexion : force une synchronisation immédiate.

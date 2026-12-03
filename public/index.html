@@ -32,6 +32,9 @@
           <button type="button" class="sync" id="sync" data-state="local" aria-label="Synchronisation">
             <span class="sync-dot"></span><span class="sync-label">Local</span>
           </button>
+          <button class="icon-btn" id="btn-cards" aria-label="Cartes de fidélité">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M6.5 15h4"/></svg>
+          </button>
           <button class="icon-btn" id="btn-view" aria-label="Afficher en tuiles">
             <svg viewBox="0 0 24 24" aria-hidden="true" class="ico-tiles"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>
             <svg viewBox="0 0 24 24" aria-hidden="true" class="ico-list"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg>
@@ -161,6 +164,55 @@
 
       <div class="sheet-actions">
         <button type="submit" class="btn primary">Fermer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Cartes de fidélité : affichage à la caisse -->
+  <dialog class="sheet" id="cards-sheet">
+    <form method="dialog" class="sheet-body">
+      <div class="sheet-handle"></div>
+      <div class="sheet-title-row">
+        <h2>Cartes de fidélité</h2>
+        <button type="submit" class="btn small">Fermer</button>
+      </div>
+      <div class="card-tabs" id="card-tabs"></div>
+      <div id="card-view"></div>
+      <div class="card-actions">
+        <button type="button" class="btn" id="card-edit">✏️ Modifier</button>
+        <button type="button" class="btn" id="card-add">＋ Ajouter une carte</button>
+      </div>
+      <a class="wallet-link" href="shoebox://">Ouvrir l'app Cartes (Wallet) d'Apple</a>
+    </form>
+  </dialog>
+
+  <!-- Ajout / modification d'une carte -->
+  <dialog class="sheet" id="card-form-sheet">
+    <form method="dialog" class="sheet-body" id="card-form">
+      <div class="sheet-handle"></div>
+      <h2 id="card-form-title">Nouvelle carte</h2>
+      <label class="field"><span>Magasin</span><input name="name" required maxlength="40" placeholder="ex. Supermarché du quartier"></label>
+      <label class="field"><span>Type de code</span>
+        <select name="format">
+          <option value="auto">Code-barres (format automatique)</option>
+          <option value="ean13">Code-barres EAN-13 (13 chiffres)</option>
+          <option value="code128">Code-barres Code 128</option>
+          <option value="photo">Photo de la carte (QR code, autre format…)</option>
+        </select>
+      </label>
+      <label class="field" id="card-number-field"><span>Numéro sous le code-barres</span>
+        <input name="number" maxlength="64" inputmode="numeric" autocomplete="off" placeholder="ex. 2 912345 678904"></label>
+      <div class="field" id="card-photo-field" hidden>
+        <span>Photo</span>
+        <label class="btn photo-pick">📷 Prendre ou choisir une photo
+          <input type="file" accept="image/*" id="card-photo-input" hidden></label>
+        <img id="card-photo-preview" class="card-photo" alt="" hidden>
+      </div>
+      <div class="card-preview" id="card-preview"></div>
+      <p class="form-error" id="card-error" hidden></p>
+      <div class="sheet-actions">
+        <button type="button" class="btn danger" id="card-delete">Supprimer</button>
+        <button type="submit" class="btn primary" value="save">Enregistrer</button>
       </div>
     </form>
   </dialog>

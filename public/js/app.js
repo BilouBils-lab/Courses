@@ -2,6 +2,7 @@ import { CATEGORIES, CATEGORY_BY_ID, guessCategory, normalize } from './categori
 import { LocalStore, FirebaseStore } from './store.js';
 import { parseMany, capitalize } from './parse.js';
 import { CATALOG, iconFor, nameKey } from './catalog.js';
+import { barcodeSvg, asEan13, detectFormat } from './barcode.js';
 import { APP_VERSION, APP_DATE } from './version.js';
 import { firebaseConfig } from '../firebase-config.js';
 
@@ -113,6 +114,169 @@ function migrateLocalHistory() {
     store.recordHistory(key, { name: e.name, category: e.category || guessCategory(e.name) }, Math.max(1, e.count || 1));
   }
   prefs.set('historyShared', true);
+}
+
+/* ---------------------------------------------------------------- Cartes de fidélité */
+
+let cards = [];
+let editingCard = null;
+let cardPhoto = '';
+
+const formatLabel = (fmt) => ({ ean13: 'EAN-13', code128: 'Code 128', photo: 'Photo' }[fmt] || fmt);
+const spacedNumber = (n) => String(n).replace(/\s/g, '').replace(/(.{4})(?=.)/g, '$1 ');
+
+function cardVisual(card) {
+  if (card.format === 'photo') {
+    return card.photo ? `<img class="card-photo" src="${card.photo}" alt="Carte ${escapeHtml(card.name)}">` : '<p class="muted">Aucune photo.</p>';
+  }
+  try {
+    return `<div class="barcode">${barcodeSvg(card.number, card.format || 'auto')}</div>
+      <p class="barcode-number">${escapeHtml(spacedNumber(card.number))}</p>`;
+  } catch (err) {
+    return `<p class="form-error">${escapeHtml(err.message)}</p>`;
+  }
+}
+
+function renderCards() {
+  const sorted = [...cards].sort((a, b) => a.name.localeCompare(b.name, 'fr'));
+  let current = sorted.find((c) => c.id === prefs.get('cardId')) || sorted[0];
+  $('#card-tabs').innerHTML = sorted.length > 1
+    ? sorted.map((c) => `<button type="button" class="card-tab${c === current ? ' active' : ''}" data-id="${escapeHtml(c.id)}">${escapeHtml(c.name)}</button>`).join('')
+    : '';
+  $('#card-view').innerHTML = current
+    ? `<div class="loyalty-card">
+        <p class="loyalty-name">${escapeHtml(current.name)}</p>
+        ${cardVisual(current)}
+      </div>
+      <p class="muted small-note">💡 Si la caisse lit mal le code, montez la luminosité de l'écran.</p>`
+    : `<div class="empty-cards"><span>💳</span><p>Ajoutez la carte de fidélité de votre magasin pour la présenter à la caisse, même sans réseau.</p></div>`;
+  $('#card-edit').hidden = !current;
+  $('#card-view').dataset.id = current?.id || '';
+}
+
+function openCardForm(card) {
+  editingCard = card || null;
+  const f = $('#card-form').elements;
+  $('#card-form-title').textContent = card ? 'Modifier la carte' : 'Nouvelle carte';
+  f.name.value = card?.name || '';
+  f.number.value = card?.number || '';
+  f.format.value = card?.format || 'auto';
+  cardPhoto = card?.photo || '';
+  $('#card-delete').hidden = !card;
+  $('#card-error').hidden = true;
+  updateCardForm();
+  els.cardsSheet.close();
+  openSheet($('#card-form-sheet'));
+}
+
+function updateCardForm() {
+  const f = $('#card-form').elements;
+  const photo = f.format.value === 'photo';
+  $('#card-number-field').hidden = photo;
+  $('#card-photo-field').hidden = !photo;
+  const preview = $('#card-photo-preview');
+  preview.hidden = !cardPhoto;
+  if (cardPhoto) preview.src = cardPhoto;
+  // Aperçu du code-barres pendant la saisie.
+  const number = f.number.value.trim();
+  let html = '';
+  if (!photo && number) {
+    try {
+      const fmt = f.format.value === 'auto' ? detectFormat(number) : f.format.value;
+      html = `<div class="barcode">${barcodeSvg(number, fmt)}</div><p class="muted small-note">Aperçu · ${formatLabel(fmt)}</p>`;
+    } catch (err) {
+      html = `<p class="form-error">${escapeHtml(err.message)}</p>`;
+    }
+  }
+  $('#card-preview').innerHTML = html;
+}
+
+// Photo réduite (1000 px de large, JPEG) : légère à enregistrer et à partager.
+function shrinkPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(img.src);
+      // Réduit jusqu'à tenir sous ~600 Ko (limite de la base : 700 Ko).
+      for (const [width, quality] of [[1000, 0.8], [900, 0.65], [700, 0.55]]) {
+        const scale = Math.min(1, width / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const data = canvas.toDataURL('image/jpeg', quality);
+        if (data.length < 600000 || width === 700) { resolve(data); return; }
+      }
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+function setupCards() {
+  const sheet = $('#cards-sheet');
+  const formSheet = $('#card-form-sheet');
+  if (!sheet || !formSheet) return;
+  els.cardsSheet = sheet;
+  for (const s of [sheet, formSheet]) s.addEventListener('click', (e) => { if (e.target === s) s.close(); });
+
+  $('#btn-cards').addEventListener('click', () => { renderCards(); openSheet(sheet); });
+  $('#card-tabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-id]');
+    if (!tab) return;
+    prefs.set('cardId', tab.dataset.id);
+    renderCards();
+  });
+  $('#card-add').addEventListener('click', () => openCardForm(null));
+  $('#card-edit').addEventListener('click', () => openCardForm(cards.find((c) => c.id === $('#card-view').dataset.id)));
+
+  const form = $('#card-form');
+  form.elements.format.addEventListener('change', updateCardForm);
+  form.elements.number.addEventListener('input', updateCardForm);
+  $('#card-photo-input').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try { cardPhoto = await shrinkPhoto(file); } catch { toast('Photo illisible'); }
+    e.target.value = '';
+    updateCardForm();
+  });
+
+  form.addEventListener('submit', (e) => {
+    const f = form.elements;
+    const name = f.name.value.trim();
+    const format = f.format.value;
+    const number = f.number.value.replace(/\s+/g, ' ').trim();
+    let error = '';
+    if (!name) error = 'Indiquez le nom du magasin.';
+    else if (format === 'photo' && !cardPhoto) error = 'Ajoutez une photo de la carte.';
+    else if (format !== 'photo' && !number) error = 'Indiquez le numéro inscrit sous le code-barres.';
+    else if (format === 'ean13' && !asEan13(number)) error = 'Ce numéro n\'est pas un EAN-13 valide : choisissez « automatique » ou « Code 128 ».';
+    if (error) {
+      e.preventDefault();
+      $('#card-error').textContent = error;
+      $('#card-error').hidden = false;
+      return;
+    }
+    const card = { id: editingCard?.id || uid(), name, format, updatedAt: Date.now() };
+    if (format === 'photo') card.photo = cardPhoto; else card.number = number;
+    cards = [...cards.filter((c) => c.id !== card.id), card];
+    store.saveCard(card);
+    prefs.set('cardId', card.id);
+    setTimeout(() => { renderCards(); openSheet(sheet); }, 50);
+  });
+  $('#card-delete').addEventListener('click', () => {
+    if (!editingCard) return;
+    if (!confirm(`Supprimer la carte « ${editingCard.name} » ?`)) return;
+    cards = cards.filter((c) => c.id !== editingCard.id);
+    store.removeCard(editingCard.id);
+    formSheet.close();
+    toast('Carte supprimée');
+  });
+
+  store.subscribeCards((next) => {
+    cards = next || [];
+    if (sheet.open) renderCards();
+  });
 }
 
 /* ---------------------------------------------------------------- Rien oublié ? */
@@ -1512,6 +1676,7 @@ async function main() {
   setupSyncSheet();
   setupForgot();
   setupUndo();
+  setupCards();
 
   render();
   renderChips();
