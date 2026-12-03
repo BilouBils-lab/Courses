@@ -48,6 +48,20 @@ service cloud.firestore {
             || (request.resource.data.dates is list && request.resource.data.dates.size() <= 20));
     }
 
+    // Cartes de fidélité partagées : numéro + format, ou photo réduite (JPEG en base64).
+    match /lists/{listId}/cards/{cardId} {
+      allow get, list, delete: if request.auth != null
+        && listId.matches('^[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$');
+      allow create, update: if request.auth != null
+        && listId.matches('^[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$')
+        && request.resource.data.keys().hasOnly(['name', 'number', 'format', 'photo', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 40
+        && (!('number' in request.resource.data) || (request.resource.data.number is string && request.resource.data.number.size() <= 64))
+        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 700000));
+    }
+
     // Boîte de réception du raccourci Siri : le raccourci y dépose la phrase dictée
     // (sans connexion, il ne connaît que le code de la liste) ; l'application la
     // transforme en articles puis la supprime.
