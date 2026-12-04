@@ -351,9 +351,26 @@ function migrateRayons() {
     reordered = true;
   }
   prefs.set('rayonsV3', true);
+  prefs.set('rayonsEntree1', true); // l'ordre ci-dessus est déjà celui de l'entrée 1
   if (moved) toast(`🧭 Rayons adaptés à votre magasin : ${moved} article${moved > 1 ? 's' : ''} reclassé${moved > 1 ? 's' : ''}`, '', null, 6000);
   // Redessine seulement si quelque chose a changé (ne pas interrompre un geste en cours).
   if (moved || reordered) render();
+}
+
+// Parcours depuis l'entrée 1 (v3.3) : remplace l'ordre par défaut de la v3.2 (entrée 2),
+// mais pas un ordre réglé à la main.
+const ORDER_ENTREE_2 = ['alcool', 'boissons', 'fruits', 'epicerie', 'sucre', 'poissonnerie', 'boucherie', 'cremerie',
+  'charcuterie', 'surgeles', 'maison', 'hygiene', 'papeterie', 'boulangerie', 'bebe', 'animalerie', 'bazar', 'autre'];
+function migrateEntree1() {
+  if (prefs.get('rayonsEntree1', false)) return;
+  const current = Array.isArray(meta.categoryOrder) ? meta.categoryOrder : null;
+  if (current && current.join() === ORDER_ENTREE_2.join()) {
+    const ids = CATEGORIES.map((c) => c.id);
+    meta = { ...meta, categoryOrder: ids };
+    store.setMeta({ categoryOrder: ids });
+    render();
+  }
+  prefs.set('rayonsEntree1', true);
 }
 
 /* ---------------------------------------------------------------- Rien oublié ? */
@@ -1775,7 +1792,7 @@ async function main() {
     if ($('#order-sheet')?.open) renderOrder();
   });
   // Laisse le temps à la liste, à l'historique et aux réglages d'arriver avant de reclasser.
-  setTimeout(() => { if (itemsLoaded) migrateRayons(); }, 2500);
+  setTimeout(() => { if (itemsLoaded) { migrateRayons(); migrateEntree1(); } }, 2500);
   setupSiri();
 
   if (joined) toast('Vous avez rejoint la liste partagée 🎉');
