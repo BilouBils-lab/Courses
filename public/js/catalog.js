@@ -4,24 +4,18 @@
 import { normalize } from './categories.js';
 
 export const CATALOG = {
+  alcool: [
+    ['Vin rouge', '🍷'], ['Vin blanc', '🥂'], ['Rosé', '🍷'], ['Bière', '🍺'], ['Champagne', '🍾'], ['Cidre', '🍺'],
+  ],
+  boissons: [
+    ['Eau', '💧'], ['Eau gazeuse', '🫧'], ['Jus d\'orange', '🧃'], ['Soda', '🥤'], ['Sirop', '🍹'], ['Lait d\'avoine', '🥛'],
+  ],
   fruits: [
     ['Pommes', '🍎'], ['Bananes', '🍌'], ['Oranges', '🍊'], ['Citrons', '🍋'], ['Poires', '🍐'],
     ['Raisin', '🍇'], ['Fraises', '🍓'], ['Kiwis', '🥝'], ['Avocats', '🥑'], ['Tomates', '🍅'],
     ['Salade', '🥬'], ['Carottes', '🥕'], ['Pommes de terre', '🥔'], ['Oignons', '🧅'], ['Ail', '🧄'],
     ['Courgettes', '🥒'], ['Concombre', '🥒'], ['Poivrons', '🫑'], ['Champignons', '🍄'], ['Brocoli', '🥦'],
     ['Herbes fraîches', '🌿'],
-  ],
-  boulangerie: [
-    ['Pain', '🍞'], ['Baguette', '🥖'], ['Croissants', '🥐'], ['Pains au chocolat', '🥐'], ['Pain de mie', '🍞'],
-    ['Brioche', '🍞'], ['Tortillas', '🌮'],
-  ],
-  cremerie: [
-    ['Lait', '🥛'], ['Beurre', '🧈'], ['Œufs', '🥚'], ['Yaourts', '🥣'], ['Fromage', '🧀'],
-    ['Fromage râpé', '🧀'], ['Mozzarella', '🧀'], ['Crème fraîche', '🥛'], ['Fromage blanc', '🥣'],
-  ],
-  boucherie: [
-    ['Poulet', '🍗'], ['Steak haché', '🥩'], ['Viande', '🥩'], ['Jambon', '🍖'], ['Lardons', '🥓'],
-    ['Saucisses', '🌭'], ['Poisson', '🐟'], ['Saumon', '🍣'], ['Crevettes', '🍤'],
   ],
   epicerie: [
     ['Pâtes', '🍝'], ['Riz', '🍚'], ['Farine', '🌾'], ['Huile', '🫒'], ['Sel', '🧂'],
@@ -32,24 +26,45 @@ export const CATALOG = {
     ['Café', '☕'], ['Thé', '🍵'], ['Sucre', '🍬'], ['Chocolat', '🍫'], ['Biscuits', '🍪'],
     ['Céréales', '🥣'], ['Confiture', '🫙'], ['Miel', '🍯'], ['Gâteaux', '🍰'], ['Bonbons', '🍬'],
   ],
+  poissonnerie: [
+    ['Poisson', '🐟'], ['Saumon', '🍣'], ['Saumon fumé', '🍣'], ['Crevettes', '🍤'], ['Moules', '🦪'], ['Surimi', '🍥'],
+  ],
+  boucherie: [
+    ['Poulet', '🍗'], ['Steak haché', '🥩'], ['Viande', '🥩'], ['Escalopes', '🍗'], ['Saucisses', '🌭'], ['Rôti', '🥩'],
+  ],
+  cremerie: [
+    ['Lait', '🥛'], ['Beurre', '🧈'], ['Œufs', '🥚'], ['Yaourts', '🥣'], ['Fromage', '🧀'],
+    ['Fromage râpé', '🧀'], ['Mozzarella', '🧀'], ['Crème fraîche', '🥛'], ['Fromage blanc', '🥣'],
+  ],
+  charcuterie: [
+    ['Jambon', '🍖'], ['Lardons', '🥓'], ['Saucisson', '🌭'], ['Chorizo', '🌭'], ['Pâté', '🫙'], ['Quiche', '🥧'],
+  ],
   surgeles: [
     ['Glace', '🍦'], ['Pizza', '🍕'], ['Frites', '🍟'], ['Légumes surgelés', '🥦'], ['Poisson pané', '🐟'],
     ['Glaçons', '🧊'],
   ],
-  boissons: [
-    ['Eau', '💧'], ['Eau gazeuse', '🫧'], ['Jus d\'orange', '🧃'], ['Soda', '🥤'], ['Bière', '🍺'],
-    ['Vin', '🍷'], ['Lait d\'avoine', '🥛'],
-  ],
-  hygiene: [
-    ['Papier toilette', '🧻'], ['Dentifrice', '🪥'], ['Gel douche', '🧴'], ['Shampoing', '🧴'], ['Savon', '🧼'],
-    ['Déodorant', '🧴'], ['Mouchoirs', '🤧'], ['Rasoirs', '🪒'],
-  ],
   maison: [
     ['Lessive', '🧺'], ['Liquide vaisselle', '🧽'], ['Éponges', '🧽'], ['Sacs poubelle', '🗑️'], ['Essuie-tout', '🧻'],
-    ['Piles', '🔋'], ['Ampoules', '💡'],
+    ['Papier toilette', '🧻'], ['Mouchoirs', '🤧'],
+  ],
+  hygiene: [
+    ['Dentifrice', '🪥'], ['Gel douche', '🧴'], ['Shampoing', '🧴'], ['Savon', '🧼'], ['Déodorant', '🧴'], ['Rasoirs', '🪒'],
+  ],
+  papeterie: [
+    ['Stylos', '🖊️'], ['Cahiers', '📓'], ['Enveloppes', '✉️'], ['Scotch', '📦'],
+  ],
+  boulangerie: [
+    ['Pain', '🍞'], ['Baguette', '🥖'], ['Croissants', '🥐'], ['Pains au chocolat', '🥐'], ['Pain de mie', '🍞'],
+    ['Brioche', '🍞'], ['Tortillas', '🌮'], ['Tarte', '🥧'],
   ],
   bebe: [
-    ['Couches', '🧷'], ['Lingettes', '🧻'], ['Croquettes', '🦴'], ['Litière', '🐱'],
+    ['Couches', '🧷'], ['Lingettes', '🧻'], ['Petits pots', '🍼'], ['Lait infantile', '🍼'],
+  ],
+  animalerie: [
+    ['Croquettes', '🦴'], ['Pâtée', '🥫'], ['Litière', '🐱'],
+  ],
+  bazar: [
+    ['Piles', '🔋'], ['Ampoules', '💡'], ['Bougies', '🕯️'], ['Chaussettes', '🧦'], ['Fleurs', '💐'],
   ],
   autre: [],
 };
