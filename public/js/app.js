@@ -313,6 +313,49 @@ function setupCards() {
   });
 }
 
+/* ---------------------------------------------------------------- Nouveaux rayons (v3.2) */
+
+// Mise à jour unique (par téléphone, sans risque si les deux la font) après l'adaptation
+// des rayons au plan du magasin : reclasse articles et historique rangés dans un ancien
+// rayon trop large (« Viande & poisson », « Bébé & animaux »…) et applique le nouvel ordre.
+const NEW_RAYONS = new Set(['alcool', 'poissonnerie', 'charcuterie', 'animalerie', 'papeterie', 'bazar']);
+const SPLIT_RAYONS = new Set(['boucherie', 'boissons', 'bebe', 'hygiene', 'maison']);
+function newRayonFor(name, category) {
+  if (!SPLIT_RAYONS.has(category)) return null;
+  const guess = guessCategory(name);
+  if (guess === category) return null;
+  if (NEW_RAYONS.has(guess) || (category === 'hygiene' && guess === 'maison')) return guess;
+  return null;
+}
+
+function migrateRayons() {
+  if (prefs.get('rayonsV3', false)) return;
+  let moved = 0;
+  for (const item of items) {
+    const to = newRayonFor(item.name, item.category);
+    if (to) { store.update(item.id, { category: to, updatedAt: Date.now() }); moved++; }
+  }
+  for (const [key, e] of Object.entries(historyMap)) {
+    const to = newRayonFor(e.name, e.category);
+    if (to) {
+      historyMap = { ...historyMap, [key]: { ...e, category: to } };
+      store.recordHistory(key, { name: e.name, category: to }, 0);
+    }
+  }
+  // L'ordre enregistré ne connaît pas les nouveaux rayons : on applique l'ordre du magasin.
+  const ids = CATEGORIES.map((c) => c.id);
+  let reordered = false;
+  if (Array.isArray(meta.categoryOrder) && ids.some((id) => !meta.categoryOrder.includes(id))) {
+    meta = { ...meta, categoryOrder: ids };
+    store.setMeta({ categoryOrder: ids });
+    reordered = true;
+  }
+  prefs.set('rayonsV3', true);
+  if (moved) toast(`🧭 Rayons adaptés à votre magasin : ${moved} article${moved > 1 ? 's' : ''} reclassé${moved > 1 ? 's' : ''}`, '', null, 6000);
+  // Redessine seulement si quelque chose a changé (ne pas interrompre un geste en cours).
+  if (moved || reordered) render();
+}
+
 /* ---------------------------------------------------------------- Rien oublié ? */
 
 const DAY = 24 * 3600 * 1000;
@@ -1731,6 +1774,8 @@ async function main() {
     render();
     if ($('#order-sheet')?.open) renderOrder();
   });
+  // Laisse le temps à la liste, à l'historique et aux réglages d'arriver avant de reclasser.
+  setTimeout(() => { if (itemsLoaded) migrateRayons(); }, 2500);
   setupSiri();
 
   if (joined) toast('Vous avez rejoint la liste partagée 🎉');
