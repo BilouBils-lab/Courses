@@ -350,6 +350,9 @@ button:focus:not(:focus-visible) { outline: none; }
 }
 .add-btn svg { position: relative; width: 26px; height: 26px; stroke-width: 2.8; }
 .add-btn:active { transform: scale(.92); }
+/* Réaction immédiate au toucher (pas de délai de double-tape). */
+.add-btn, .catalog-btn, .mic-btn { touch-action: manipulation; }
+.mic-btn { touch-action: none; }
 /* Ajout automatique imminent après une dictée : le bouton se remplit. */
 .add-btn.auto::before {
   content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, .4);

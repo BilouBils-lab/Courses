@@ -1750,13 +1750,20 @@ async function main() {
   els.composer.addEventListener('submit', (e) => {
     e.preventDefault();
     const value = els.input.value.replace(/\uFFFC/g, '').trim();
-    if (!value) return;
+    // Champ vide : ✚ ouvre le clavier au lieu de ne rien faire.
+    if (!value) { els.input.focus(); return; }
     const voice = dictating;
     els.input.value = '';
     stopDictation?.();
     addEntries(parseMany(value, { voice }), voice ? '🎙️' : '✓');
   });
   els.input.addEventListener('input', renderChips);
+  // Bouton ✚ : ne pas retirer le focus du champ. Sinon, sur iPhone, le clavier se
+  // referme au moment du toucher, la zone de saisie redescend et le toucher « rate »
+  // le bouton. Garder le clavier ouvert permet aussi d'enchaîner les articles.
+  const addBtn = els.composer.querySelector('.add-btn');
+  addBtn?.addEventListener('pointerdown', (e) => { if (document.activeElement === els.input) e.preventDefault(); });
+  addBtn?.addEventListener('mousedown', (e) => { if (document.activeElement === els.input) e.preventDefault(); });
   // Suggestions visibles uniquement pendant la saisie (ou quand la liste est vide).
   let blurTimer;
   els.input.addEventListener('focus', () => { clearTimeout(blurTimer); els.composer.classList.add('focused'); });
