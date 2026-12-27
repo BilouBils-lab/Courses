@@ -1657,6 +1657,38 @@ function setupOrder() {
   });
 }
 
+/* ---------------------------------------------------------------- Clavier (iPhone) */
+
+// Sur iPhone, quand le clavier est ouvert, Safari fait défiler une « fenêtre visible »
+// plus petite que la page : les éléments fixés en bas restent derrière le clavier et
+// disparaissent au défilement. On suit donc la zone réellement visible
+// (visualViewport) et on recolle la zone de saisie (et le bouton Annuler) juste
+// au-dessus du clavier ; les messages du haut suivent aussi la zone visible.
+function setupKeyboardFollow() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const root = document.documentElement;
+  let frame = 0;
+  const place = () => {
+    frame = 0;
+    const layoutHeight = root.clientHeight;
+    const hidden = Math.max(0, Math.round(layoutHeight - (vv.offsetTop + vv.height)));
+    const top = Math.max(0, Math.round(vv.offsetTop));
+    // En dessous de 80 px, ce n'est pas le clavier (barres de Safari qui bougent…).
+    const kb = hidden > 80 ? hidden : 0;
+    root.style.setProperty('--kb', `${kb}px`);
+    root.style.setProperty('--vv-top', `${kb ? top : 0}px`);
+    root.classList.toggle('kb-open', kb > 0);
+  };
+  const schedule = () => { if (!frame) frame = requestAnimationFrame(place); };
+  vv.addEventListener('resize', schedule);
+  vv.addEventListener('scroll', schedule);
+  window.addEventListener('scroll', schedule, { passive: true });
+  els.input.addEventListener('focus', () => setTimeout(schedule, 300));
+  els.input.addEventListener('blur', () => setTimeout(schedule, 300));
+  place();
+}
+
 /* ---------------------------------------------------------------- Thème */
 
 const THEME_COLORS = { dark: '#0a0d0c', light: '#f3f6f4' };
@@ -1771,6 +1803,7 @@ async function main() {
     blurTimer = setTimeout(() => els.composer.classList.remove('focused'), 150);
   });
   setupTheme();
+  setupKeyboardFollow();
   setupView();
   setupCatalog();
   setupOrder();
