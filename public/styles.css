@@ -289,7 +289,8 @@ button:focus:not(:focus-visible) { outline: none; }
 
 /* ---------- Zone de saisie ---------- */
 .composer {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  /* --kb : hauteur cachée par le clavier (iPhone), calculée en JS depuis visualViewport. */
+  position: fixed; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 10;
   padding: 18px 16px calc(12px + var(--safe-b));
   background: linear-gradient(to top, var(--bg) 62%, color-mix(in srgb, var(--bg) 0%, transparent));
 }
@@ -466,7 +467,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 
 /* ---------- Toast ---------- */
 .toast {
-  position: fixed; left: 50%; top: calc(var(--safe-t) + 10px); z-index: 30;
+  position: fixed; left: 50%; top: calc(var(--safe-t) + 10px + var(--vv-top, 0px)); z-index: 30;
   transform: translateX(-50%);
   display: flex; align-items: center; gap: 14px;
   width: max-content; max-width: calc(100% - 32px);
@@ -668,7 +669,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 }
 .hero-undo:active { transform: scale(.92); }
 .undo-pill {
-  position: fixed; left: 50%; bottom: calc(92px + var(--safe-b)); z-index: 12;
+  position: fixed; left: 50%; bottom: calc(92px + var(--safe-b) + var(--kb, 0px)); z-index: 12;
   transform: translateX(-50%); max-width: calc(100% - 32px);
 }
 .composer.focused ~ .undo-pill, .undo-pill:has(+ .composer.focused) { bottom: calc(146px + var(--safe-b)); }
@@ -752,3 +753,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 .scan-status.busy { color: var(--text); }
 .scan-status.ok { color: var(--accent); font-weight: 700; }
 .scan-status.error { color: var(--danger); font-weight: 700; }
+
+/* Clavier ouvert (iPhone) : la zone de saisie est recollée au-dessus du clavier ;
+   la marge de la barre d'accueil n'est plus utile. */
+html.kb-open .composer { padding-bottom: 10px; }
+html.kb-open .undo-pill { bottom: calc(82px + var(--kb, 0px)); }
