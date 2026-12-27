@@ -532,6 +532,9 @@ function suggestions(query) {
 }
 
 function renderChips() {
+  if (document.documentElement.classList.contains('adding')) {
+    requestAnimationFrame(() => document.documentElement.style.setProperty('--panel-h', `${els.composer.offsetHeight}px`));
+  }
   const list = suggestions(els.input.value);
   els.chips.innerHTML = list
     .map((e, i) => `<button type="button" class="chip" data-i="${i}">${CATEGORY_BY_ID[e.category]?.emoji || '🛒'} ${escapeHtml(e.name)}</button>`)
@@ -938,6 +941,7 @@ function unlockIfNoSheet() {
   // Laisse le temps à un éventuel écran suivant de s'ouvrir (Partage › Siri).
   setTimeout(() => {
     if (document.querySelector('dialog[open]') || !document.body.classList.contains('locked')) return;
+    if (document.documentElement.classList.contains('adding')) return; // saisie en cours
     document.body.classList.remove('locked');
     document.body.style.top = '';
     window.scrollTo(0, lockedScrollY);
@@ -1657,6 +1661,34 @@ function setupOrder() {
   });
 }
 
+/* ---------------------------------------------------------------- Mode « Ajouter des articles » */
+
+// Pendant la saisie, la zone de saisie passe en haut de l'écran et la liste est
+// bloquée derrière un fond assombri : rien ne défile, donc la zone ne bouge plus
+// (sur iPhone, un élément fixé en bas suit mal le clavier quand l'écran défile).
+function enterAddMode() {
+  const root = document.documentElement;
+  if (root.classList.contains('adding')) return;
+  if (!document.body.classList.contains('locked')) {
+    lockedScrollY = window.scrollY;
+    document.body.style.top = `-${lockedScrollY}px`;
+    document.body.classList.add('locked');
+  }
+  root.classList.add('adding');
+  requestAnimationFrame(() => root.style.setProperty('--panel-h', `${els.composer.offsetHeight}px`));
+}
+
+function exitAddMode() {
+  const root = document.documentElement;
+  if (!root.classList.contains('adding')) return;
+  root.classList.remove('adding');
+  if (!document.querySelector('dialog[open]') && document.body.classList.contains('locked')) {
+    document.body.classList.remove('locked');
+    document.body.style.top = '';
+    window.scrollTo(0, lockedScrollY);
+  }
+}
+
 /* ---------------------------------------------------------------- Clavier (iPhone) */
 
 // Sur iPhone, quand le clavier est ouvert, Safari fait défiler une « fenêtre visible »
@@ -1798,10 +1830,19 @@ async function main() {
   addBtn?.addEventListener('mousedown', (e) => { if (document.activeElement === els.input) e.preventDefault(); });
   // Suggestions visibles uniquement pendant la saisie (ou quand la liste est vide).
   let blurTimer;
-  els.input.addEventListener('focus', () => { clearTimeout(blurTimer); els.composer.classList.add('focused'); });
+  els.input.addEventListener('focus', () => { clearTimeout(blurTimer); els.composer.classList.add('focused'); enterAddMode(); });
   els.input.addEventListener('blur', () => {
-    blurTimer = setTimeout(() => els.composer.classList.remove('focused'), 150);
+    blurTimer = setTimeout(() => {
+      if (document.activeElement === els.input) return;
+      els.composer.classList.remove('focused');
+      exitAddMode();
+    }, 200);
   });
+  // Terminer la saisie : bouton « Terminé » ou toucher la liste assombrie.
+  const finishAdding = (e) => { e.preventDefault(); els.input.blur(); };
+  $('#add-done')?.addEventListener('pointerdown', (e) => e.preventDefault());
+  $('#add-done')?.addEventListener('click', finishAdding);
+  $('#add-backdrop')?.addEventListener('click', finishAdding);
   setupTheme();
   setupKeyboardFollow();
   setupView();
