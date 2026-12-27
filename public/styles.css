@@ -758,3 +758,33 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
    la marge de la barre d'accueil n'est plus utile. */
 html.kb-open .composer { padding-bottom: 10px; }
 html.kb-open .undo-pill { bottom: calc(82px + var(--kb, 0px)); }
+
+/* ---------- Mode « Ajouter des articles » ---------- */
+.add-head { display: none; }
+.add-backdrop {
+  position: fixed; inset: 0; z-index: 9; display: none;
+  background: var(--backdrop); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+}
+html.adding .add-backdrop { display: block; animation: fade-in .2s ease-out; }
+@keyframes fade-in { from { opacity: 0; } }
+/* La zone de saisie se fige en haut de l'écran (ne suit plus le clavier). */
+html.adding .composer {
+  top: 0; bottom: auto;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: calc(var(--safe-t) + 10px) 16px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0 0 24px 24px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, .35);
+  animation: panel-in .22s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes panel-in { from { transform: translateY(-20px); opacity: .6; } }
+html.adding .add-head { display: flex; align-items: center; justify-content: space-between; order: 0; }
+html.adding .add-head strong { font-size: 17px; }
+html.adding .composer-row { order: 1; }
+html.adding .chips { order: 2; padding: 2px 2px 0; }
+/* Messages et bouton Annuler sous le panneau */
+html.adding .toast { top: calc(var(--panel-h, 140px) + 8px); }
+html.adding .undo-pill { top: calc(var(--panel-h, 140px) + 64px); bottom: auto; }
+/* Panneau : chaque ligne prend toute la largeur (sinon la ligne de saisie déborde). */
+html.adding .composer > * { width: 100%; max-width: 608px; box-sizing: border-box; }
