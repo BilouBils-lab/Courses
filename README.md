@@ -69,6 +69,28 @@ Fonctionnement : le raccourci envoie la phrase dictée dans `lists/{code}/inbox`
 
 Les phrases dictées à Siri sont traitées dès qu'un des téléphones ouvre l'application.
 
+## Tests
+
+Les tests vérifient la logique (découpage des phrases, rayons, icônes, codes-barres) et l'app dans un navigateur (ajout, annulation, catalogue, tuiles, rayons masqués, « Rien oublié ? », cartes de fidélité relues par un lecteur de codes-barres, mode « Ajouter des articles », sauvegarde, petits écrans). Ils tournent en mode local : ils n'écrivent jamais dans la base Firebase.
+
+```bash
+npm install
+```
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+npm test
+```
+
+GitHub les relance automatiquement à chaque pull request (`.github/workflows/tests.yml`).
+
+## Sauvegarde
+
+Dans l'app : 👥 › **Sauvegarde** › **Exporter** crée un fichier JSON avec la liste, l'historique d'achats, les réglages des rayons et les cartes de fidélité. **Importer** recharge un fichier : les éléments sont ajoutés ou mis à jour, rien n'est effacé.
+
 ## Développement
 
 Aucune étape de compilation : HTML, CSS et JavaScript (modules ES) uniquement.

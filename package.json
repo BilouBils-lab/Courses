@@ -1,0 +1,14 @@
+{
+  "name": "courses",
+  "private": true,
+  "description": "Liste de courses partagée, hors ligne (PWA). Ce fichier ne sert qu'aux tests : l'app n'a pas d'étape de compilation.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 tests/*.test.js",
+    "test:unit": "node --test tests/unit.test.js",
+    "serve": "node tests/server.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
