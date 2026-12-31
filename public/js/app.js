@@ -373,6 +373,109 @@ function migrateEntree1() {
   prefs.set('rayonsEntree1', true);
 }
 
+/* ---------------------------------------------------------------- Sauvegarde */
+
+// Format de fichier : { app, version, exportedAt, items, history, meta, cards }.
+// Seuls les champs autorisés par les règles Firestore sont gardés à l'import.
+const BACKUP_VERSION = 1;
+const ITEM_FIELDS = ['name', 'qty', 'note', 'category', 'checked', 'checkedBy', 'addedBy', 'createdAt', 'updatedAt'];
+const HISTORY_FIELDS = ['name', 'category', 'count', 'last', 'dates'];
+const CARD_FIELDS = ['name', 'number', 'format', 'photo', 'updatedAt'];
+const pick = (obj, fields) => Object.fromEntries(fields.filter((f) => obj?.[f] !== undefined).map((f) => [f, obj[f]]));
+const localDate = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+function buildBackup() {
+  return {
+    app: 'courses',
+    version: BACKUP_VERSION,
+    appVersion: APP_VERSION,
+    exportedAt: new Date().toISOString(),
+    items: items.map((i) => ({ id: i.id, ...pick(i, ITEM_FIELDS) })),
+    history: Object.fromEntries(Object.entries(historyMap).map(([k, e]) => [k, pick(e, HISTORY_FIELDS)])),
+    meta: pick(meta, ['categoryOrder', 'hiddenCategories']),
+    cards: cards.map((c) => ({ id: c.id, ...pick(c, CARD_FIELDS) })),
+  };
+}
+
+async function exportBackup() {
+  const data = buildBackup();
+  const name = `courses-sauvegarde-${localDate()}.json`;
+  const file = new File([JSON.stringify(data, null, 2)], name, { type: 'application/json' });
+  const summary = `${data.items.length} articles, ${Object.keys(data.history).length} dans l'historique, ${data.cards.length} carte(s)`;
+  // Sur iPhone, le partage permet d'enregistrer le fichier dans Fichiers ou de l'envoyer.
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Sauvegarde Courses' });
+      $('#backup-status').textContent = `✅ Sauvegarde exportée : ${summary}.`;
+      prefs.set('lastBackup', Date.now());
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  $('#backup-status').textContent = `✅ Sauvegarde exportée : ${summary}.`;
+  prefs.set('lastBackup', Date.now());
+}
+
+// Vérifie et nettoie un fichier de sauvegarde ; lève une erreur lisible sinon.
+function parseBackup(text) {
+  let data;
+  try { data = JSON.parse(text); } catch { throw new Error('Ce fichier n\'est pas une sauvegarde valide (JSON illisible).'); }
+  if (data?.app !== 'courses' || typeof data.version !== 'number') throw new Error('Ce fichier n\'est pas une sauvegarde de l\'app Courses.');
+  if (data.version > BACKUP_VERSION) throw new Error('Sauvegarde créée par une version plus récente de l\'app : mettez l\'app à jour.');
+  const okName = (n) => typeof n === 'string' && n.trim() && n.length <= 80;
+  const itemsIn = (Array.isArray(data.items) ? data.items : [])
+    .filter((i) => i && typeof i.id === 'string' && okName(i.name))
+    .map((i) => ({ id: i.id, ...pick(i, ITEM_FIELDS), checked: Boolean(i.checked) }));
+  const historyIn = Object.entries(data.history && typeof data.history === 'object' ? data.history : {})
+    .filter(([, e]) => e && okName(e.name))
+    .map(([k, e]) => [normalize(e.name), { ...pick(e, HISTORY_FIELDS), count: Number(e.count) || 0, dates: Array.isArray(e.dates) ? e.dates.filter(Number.isFinite).slice(-12) : [] }]);
+  const cardsIn = (Array.isArray(data.cards) ? data.cards : [])
+    .filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string' && c.name.trim() && c.name.length <= 40)
+    .map((c) => ({ id: c.id, ...pick(c, CARD_FIELDS) }));
+  const metaIn = pick(data.meta || {}, ['categoryOrder', 'hiddenCategories']);
+  for (const k of Object.keys(metaIn)) if (!Array.isArray(metaIn[k])) delete metaIn[k];
+  return { items: itemsIn, history: historyIn, cards: cardsIn, meta: metaIn };
+}
+
+function applyBackup(b) {
+  b.items.forEach((item) => store.add(item));          // ajoute ou remplace (même identifiant)
+  b.history.forEach(([key, entry]) => {
+    const merged = { ...historyMap[key], ...entry, count: Math.max(entry.count, historyMap[key]?.count || 0) };
+    historyMap = { ...historyMap, [key]: merged };
+    store.restoreHistory(key, merged);
+  });
+  b.cards.forEach((card) => store.saveCard(card));
+  if (Object.keys(b.meta).length) { meta = { ...meta, ...b.meta }; store.setMeta(b.meta); }
+  render();
+}
+
+function setupBackup() {
+  $('#btn-export')?.addEventListener('click', exportBackup);
+  $('#import-input')?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    const status = $('#backup-status');
+    try {
+      const backup = parseBackup(await file.text());
+      const summary = `${backup.items.length} articles, ${backup.history.length} dans l'historique, ${backup.cards.length} carte(s)`;
+      if (!confirm(`Importer cette sauvegarde ?\n${summary}.\nLes articles existants sont conservés ; ceux du fichier sont ajoutés ou mis à jour.`)) return;
+      applyBackup(backup);
+      status.textContent = `✅ Sauvegarde importée : ${summary}.`;
+    } catch (err) {
+      status.textContent = `⚠️ ${err.message}`;
+    }
+  });
+  const last = prefs.get('lastBackup');
+  if (last && $('#backup-status')) $('#backup-status').textContent = `Dernière sauvegarde exportée le ${new Date(last).toLocaleDateString('fr-FR')}.`;
+}
+
 /* ---------------------------------------------------------------- Rien oublié ? */
 
 const DAY = 24 * 3600 * 1000;
@@ -1852,6 +1955,7 @@ async function main() {
   setupForgot();
   setupUndo();
   setupCards();
+  setupBackup();
 
   render();
   renderChips();

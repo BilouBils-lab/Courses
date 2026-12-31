@@ -169,6 +169,14 @@
       <h2>Vous</h2>
       <label class="field"><span>Votre prénom (affiché sur vos ajouts)</span><input id="me-input" maxlength="20" placeholder="ex. Camille"></label>
 
+      <h2>Sauvegarde</h2>
+      <p class="muted small-note">Un fichier avec toute la liste, l'historique d'achats, les rayons et les cartes de fidélité. L'import ajoute ou met à jour, sans rien effacer.</p>
+      <div class="card-actions">
+        <button type="button" class="btn" id="btn-export">⬇️ Exporter</button>
+        <label class="btn photo-pick">⬆️ Importer<input type="file" accept="application/json,.json" id="import-input" hidden></label>
+      </div>
+      <p class="muted small-note" id="backup-status"></p>
+
       <div class="sheet-actions">
         <button type="submit" class="btn primary">Fermer</button>
       </div>
